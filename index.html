@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Miner Dragon</title>
+<script src="https://sdk.minepi.com/pi-sdk.js"></script>
+<style>
+:root { --bg:#071327; --panel:#0f2038; --panel2:#132a46; --line:#2d4a67; --text:#edf4ff; --muted:#9bb2cc; --blue:#18a7ff; --gold:#ffc735; --green:#34e098; --red:#ff5c6c; }
+* { box-sizing:border-box; }
+body { margin:0; min-height:100vh; background:radial-gradient(circle at 50% 0%, #163458 0, #071327 55%, #030a15 100%); color:var(--text); font-family:Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; display:flex; justify-content:center; }
+button { font:inherit; }
+.app { width:min(100%, 720px); min-height:100vh; padding:20px 18px 24px; display:flex; flex-direction:column; gap:14px; }
+.topbar { display:flex; align-items:center; justify-content:space-between; }
+.brand { display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:-.02em; }
+.brand .mini-dragon { width:30px; height:30px; border-radius:10px; background:linear-gradient(135deg,#23b2ff,#5267ff); display:grid; place-items:center; font-size:18px; box-shadow:0 0 22px #18a7ff55; }
+.top-actions { display:flex; align-items:center; gap:8px; }
+.pi-btn { border:1px solid #a77a2b; border-radius:999px; padding:9px 12px; color:#1d1605; background:linear-gradient(180deg,#ffe27b,#f3ad2f); font-size:.7rem; font-weight:900; letter-spacing:.03em; cursor:pointer; }
+.pi-btn:disabled { opacity:.65; cursor:default; }
+.pi-user { margin:-4px 0 0; color:#ffd766; font-size:.72rem; font-weight:800; }
+.icon-btn { width:36px; height:36px; border:1px solid var(--line); border-radius:50%; background:#102642; color:#d9e8fa; cursor:pointer; display:grid; place-items:center; }
+.hero { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.hero-copy h1 { margin:0; font-size:clamp(2.5rem,10vw,4.2rem); line-height:.9; letter-spacing:-.08em; text-transform:uppercase; font-style:italic; text-shadow:0 5px 0 #071327; }
+.hero-copy p { margin:12px 0 0; color:var(--muted); font-size:.92rem; font-weight:600; }
+.dragon { width:150px; height:150px; flex:none; display:grid; place-items:center; position:relative; filter:drop-shadow(0 12px 15px #0008); }
+.dragon .orb { width:106px; height:106px; border-radius:50%; background:radial-gradient(circle at 35% 28%, #a7ecff 0 4%, transparent 5%), radial-gradient(circle at 45% 42%, #58d5ff 0 10%, transparent 11%), linear-gradient(145deg,#2d88ff,#4d42da 75%); box-shadow:inset -13px -15px 0 #1a3abf66, 0 0 20px #27bfffaa; position:relative; }
+.dragon .orb:before { content:""; position:absolute; left:-19px; top:17px; width:44px; height:65px; background:#587bff; border-radius:70% 35% 55% 50%; transform:rotate(19deg); box-shadow:57px 10px 0 -7px #4a67ec; }
+.dragon .orb:after { content:""; position:absolute; right:-19px; top:8px; border-left:32px solid #5f7cff; border-top:19px solid transparent; border-bottom:19px solid transparent; transform:rotate(-20deg); }
+.dragon .eye { position:absolute; width:7px; height:7px; border-radius:50%; background:#dffaff; top:43px; left:65px; box-shadow:18px 2px 0 #dffaff; }
+.dragon .smile { position:absolute; width:20px; height:10px; border-bottom:3px solid #182769; border-radius:50%; left:73px; top:66px; }
+.board, .miner-card, .log, .wallet, .hint { border:1px solid var(--line); border-radius:16px; background:linear-gradient(135deg,#102442,#0b1a30); box-shadow:0 12px 30px #0003; }
+.board { padding:16px; }
+.board-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+.board-title { font-weight:800; font-size:.95rem; letter-spacing:.03em; text-transform:uppercase; }
+.level { color:#a9c1da; font-size:.8rem; }
+.progress { height:9px; border-radius:99px; background:#1a3654; overflow:hidden; }
+.progress > span { display:block; width:65%; height:100%; border-radius:inherit; background:linear-gradient(90deg,#16a7ff,#5ee5ff); box-shadow:0 0 12px #1aaeffaa; }
+.grid { margin-top:14px; display:grid; grid-template-columns:repeat(5,1fr); gap:7px; }
+.tile { aspect-ratio:1; border:1px solid #315172; border-radius:8px; background:linear-gradient(135deg,#203d5e,#132843); display:grid; place-items:center; font-size:clamp(1.15rem,6vw,2rem); box-shadow:inset 0 0 0 1px #07132755; }
+.tile.dim { color:#8da8c3; background:#162d49; }
+.tile.hit { color:#9ceaff; background:radial-gradient(circle,#27618a,#162d49 70%); }
+.tile.gold { background:radial-gradient(circle,#775d20,#263a48 70%); color:#ffd84d; }
+.tile.crystal { background:radial-gradient(circle,#2d6180,#19344b 65%); color:#8ee4ff; }
+.stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:14px; }
+.stat { padding:11px 12px; border:1px solid #284866; border-radius:10px; background:#0b1a30; }
+.stat small { color:var(--muted); display:block; font-size:.7rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; }
+.stat strong { display:block; margin-top:4px; font-size:1.1rem; }
+.miner-card { padding:16px; display:flex; align-items:center; gap:13px; }
+.avatar { width:48px; height:48px; border-radius:12px; background:linear-gradient(145deg,#ffb824,#ff7439); display:grid; place-items:center; font-size:25px; box-shadow:inset -5px -5px 0 #9b3a2c55; }
+.miner-copy { flex:1; min-width:0; }
+.miner-copy strong { display:block; }
+.miner-copy span { color:var(--muted); font-size:.8rem; }
+.mine-btn { border:0; border-radius:10px; padding:12px 16px; color:#071327; background:linear-gradient(180deg,#64e7ff,#16a7ff); font-weight:900; cursor:pointer; box-shadow:0 5px 0 #087cc5, 0 0 18px #18a7ff66; }
+.mine-btn:active { transform:translateY(3px); box-shadow:0 2px 0 #087cc5; }
+.mine-btn:disabled { opacity:.6; cursor:default; }
+.log { padding:14px 16px; }
+.log-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:7px; }
+.log-head strong { font-size:.88rem; text-transform:uppercase; letter-spacing:.08em; }
+.log-head span { color:#7fd9ff; font-size:.78rem; font-weight:800; }
+.log p { margin:0; color:#b9cbe0; line-height:1.4; font-size:.84rem; }
+.bottom { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.wallet, .hint { padding:14px; }
+.wallet-label, .hint-label { color:var(--muted); font-size:.72rem; text-transform:uppercase; font-weight:800; letter-spacing:.08em; }
+.wallet-value { display:flex; align-items:baseline; gap:7px; margin-top:5px; }
+.wallet-value strong { font-size:1.45rem; }
+.wallet-value span { color:#ffc735; font-size:.82rem; font-weight:800; }
+.hint { display:flex; align-items:center; gap:10px; color:#bad0e5; font-size:.78rem; line-height:1.3; }
+.hint b { color:#ffce43; font-size:1.1rem; }
+@media (max-width:460px) { .app { padding:16px 12px 18px; gap:11px; } .hero { align-items:flex-end; } .dragon { width:110px; height:110px; transform:scale(.82); transform-origin:right bottom; margin-bottom:-8px; margin-right:-8px; } .hero-copy h1 { font-size:clamp(2.1rem,12vw,3.2rem); } .hero-copy p { max-width:220px; font-size:.78rem; } .board, .miner-card, .log, .wallet, .hint { border-radius:13px; } .grid { gap:5px; } .tile { border-radius:6px; } .mine-btn { padding:11px 13px; font-size:.85rem; } }
+
+.room-panel { padding:14px 16px; border:1px solid #6c5526; border-radius:16px; background:linear-gradient(135deg,#241e17,#111c2b); box-shadow:0 12px 30px #0003; }
+.room-head { display:flex; justify-content:space-between; align-items:center; gap:12px; }.room-title { font-weight:900; text-transform:uppercase; letter-spacing:.08em; font-size:.84rem; }.room-status { color:#a9c1da; font-size:.75rem; text-align:right; }.room-controls { display:grid; grid-template-columns:1fr auto auto; gap:8px; margin-top:11px; }.room-input { min-width:0; border:1px solid #355777; border-radius:9px; background:#0b182b; color:#eef6ff; padding:10px 11px; outline:none; text-transform:uppercase; }.room-input:focus { border-color:#f1be3d; box-shadow:0 0 0 3px #f1be3d22; }.room-btn { border:1px solid #356080; border-radius:9px; background:#173451; color:#e5f3ff; padding:10px 11px; font-size:.76rem; font-weight:900; cursor:pointer; }.room-btn.primary { color:#1d1605; background:linear-gradient(180deg,#ffe27b,#f3ad2f); border-color:#a77a2b; }.room-btn:disabled { opacity:.5; cursor:default; }.room-players { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; min-height:22px; }.player-pill { padding:5px 8px; border-radius:999px; background:#132e4a; border:1px solid #2c5678; font-size:.72rem; color:#d9ecff; }
+@media (max-width:460px) { .room-controls { grid-template-columns:1fr 1fr; } .room-input { grid-column:1 / -1; } }
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="topbar"><div class="brand"><div class="mini-dragon">🐲</div><span>MINER DRAGON</span></div><div class="top-actions"><button class="pi-btn" id="piAuthBtn">SIGN IN WITH PI</button><button class="icon-btn" id="soundBtn" aria-label="Toggle sound">⌁</button></div></header>
+  <section class="hero"><div class="hero-copy"><div class="pi-user" id="piUser" aria-live="polite"></div><h1>Mine.<br/>Grow.<br/>Roar.</h1><p>Uncover rare crystals, level up your dragon, and build your hoard.</p></div><div class="dragon" aria-label="Blue dragon mascot"><div class="orb"><i class="eye"></i><i class="smile"></i></div></div></section>
+  <section class="board"><div class="board-head"><div class="board-title">Crystal Cavern</div><div class="level">Level <b id="level">3</b></div></div><div class="progress"><span id="xpBar"></span></div><div class="grid" id="grid" aria-label="Mining grid"></div><div class="stats"><div class="stat"><small>Blocks Mined</small><strong id="blocks">24</strong></div><div class="stat"><small>Energy</small><strong id="energy">85 / 100</strong></div><div class="stat"><small>Best Find</small><strong id="best">Blue Crystal</strong></div></div></section>
+  <section class="miner-card"><div class="avatar">⛏️</div><div class="miner-copy"><strong>Ember</strong><span>Dragon Miner · Ready to dig</span></div><button class="mine-btn" id="mineBtn">MINE NOW</button></section>
+  <section class="log"><div class="log-head"><strong>Mining Log</strong><span id="streak">🔥 4 day streak</span></div><p id="logText">A faint glow pulses from the eastern wall. Your dragon senses something valuable nearby.</p></section>
+  <section class="room-panel"><div class="room-head"><div class="room-title">Dragon Party</div><div class="room-status" id="roomStatus">Offline · sign in with Pi to play together</div></div><div class="room-controls"><input class="room-input" id="roomCode" maxlength="8" placeholder="ROOM CODE" aria-label="Room code" /><button class="room-btn primary" id="createRoomBtn">CREATE ROOM · 1 π</button><button class="room-btn" id="joinRoomBtn">JOIN</button><button class="room-btn" id="cancelRoomBtn" disabled>CANCEL & REFUND</button></div><div class="room-controls"><button class="room-btn" id="inviteBtn" disabled>INVITE FRIENDS</button><button class="room-btn" id="copyLinkBtn" disabled>COPY LINK</button></div><div class="room-players" id="roomPlayers"></div></section>
+  <section class="bottom"><div class="wallet"><div class="wallet-label">Dragon Wallet</div><div class="wallet-value"><strong id="coins">1,284</strong><span>🪙 coins</span></div></div><div class="hint"><b>✦</b><span>Tap mine to reveal hidden crystals.</span></div></section>
+</main>
+<script>
+const piAuthBtn = document.getElementById('piAuthBtn');
+const piUser = document.getElementById('piUser');
+const isPiSandbox = new URLSearchParams(location.search).get('sandbox') === 'true' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+let piReady = false;
+try {
+  if (window.Pi) { Pi.init({ version: '2.0', sandbox: isPiSandbox }); piReady = true; }
+} catch (error) { console.warn('Pi SDK unavailable', error); }
+function signInWithPi(){
+  if (!piReady) { piUser.textContent = isPiSandbox ? 'Open this URL in Pi Sandbox to connect.' : 'Open this URL in Pi Browser to connect.'; return; }
+  piAuthBtn.disabled = true; piAuthBtn.textContent = 'CONNECTING…';
+  Pi.authenticate(['username'], function(incompletePayment) { console.info('Incomplete payment', incompletePayment); })
+    .then(auth => { piUsername = auth.user?.username || 'Pioneer'; piUid = auth.user?.uid || ''; piUser.textContent = 'Signed in as @' + piUsername; if (initialRoom) joinRoom(); piAuthBtn.textContent = 'PI CONNECTED'; })
+    .catch(error => { piUser.textContent = 'Pi sign-in was cancelled or unavailable.'; piAuthBtn.textContent = 'SIGN IN WITH PI'; piAuthBtn.disabled = false; console.warn(error); });
+}
+piAuthBtn.addEventListener('click', signInWithPi);
+
+const roomStatus = document.getElementById('roomStatus'); const roomCodeInput = document.getElementById('roomCode'); const createRoomBtn = document.getElementById('createRoomBtn'); const joinRoomBtn = document.getElementById('joinRoomBtn'); const inviteBtn = document.getElementById('inviteBtn'); const cancelRoomBtn = document.getElementById('cancelRoomBtn'); const copyLinkBtn = document.getElementById('copyLinkBtn'); const roomPlayers = document.getElementById('roomPlayers'); const PInetHost = location.hostname === 'localhost' || location.hostname === '127.0.0.1' ? 'miner-dragon.pinet.com' : location.host; let socket = null, activeRoom = '', playerId = '', piUsername = 'Pioneer', piUid = '', roomPaymentId = '';
+const ROOM_PRICE = 1;
+function createRoomPayment() {
+  if (!piReady) { roomStatus.textContent = 'Open in Pi Sandbox to pay 1 Test-Pi.'; return; }
+  createRoomBtn.disabled = true; roomStatus.textContent = 'Opening Pi payment…';
+  Pi.createPayment({ amount: ROOM_PRICE, memo: 'Miner Dragon room creation', metadata: { purpose: 'room_creation' } }, {
+    onReadyForServerApproval: async (paymentId) => { roomPaymentId = paymentId; const response = await fetch('/api/payments/approve', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({paymentId}) }); if (!response.ok) throw new Error('Server approval failed'); },
+    onReadyForServerCompletion: async (paymentId, txid) => { const response = await fetch('/api/payments/complete', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({paymentId,txid}) }); if (!response.ok) throw new Error('Server completion failed'); },
+    onCancel: () => { roomStatus.textContent = 'Payment cancelled'; createRoomBtn.disabled = false; },
+    onError: (error) => { roomStatus.textContent = 'Payment error: ' + (error?.message || 'try again'); createRoomBtn.disabled = false; }
+  }).then(() => { createRoomBtn.disabled = false; createRoom(); }).catch(error => { roomStatus.textContent = error.message || 'Payment failed'; createRoomBtn.disabled = false; });
+}
+function roomLink(code) { return 'https://' + PInetHost + '/?room=' + encodeURIComponent(code); } function renderPlayers(players = []) { roomPlayers.innerHTML = players.map(p => '<span class="player-pill">🐲 @'+p.username+'</span>').join(''); }
+function connectRoom(code) { activeRoom = code.toUpperCase(); if (socket) socket.close(); const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'; socket = new WebSocket(protocol + '//' + location.host); socket.onopen = () => { socket.send(JSON.stringify({type:'join',roomId:activeRoom,username:piUsername,uid:piUid,paymentId:roomPaymentId,color:'#18a7ff'})); roomStatus.textContent='Connecting to room '+activeRoom+'…'; }; socket.onmessage = event => { const m=JSON.parse(event.data); if(m.type==='joined'){playerId=m.playerId; roomCodeInput.value=m.roomId; roomStatus.textContent='Live room · '+m.roomId; inviteBtn.disabled=false; copyLinkBtn.disabled=false;} if(m.type==='room-state') renderPlayers(m.players); if(m.type==='turn') { roomStatus.textContent = m.playerId === playerId ? 'Your turn · room ' + m.roomId : 'Waiting for another dragon'; } if(m.type==='action' && m.playerId !== playerId && m.action === 'mine') { logText.textContent = '@' + (m.payload.username || 'A dragon') + ' mined a crystal in this room.'; } if(m.type==='error') roomStatus.textContent=m.message; }; socket.onclose=()=>{if(activeRoom) roomStatus.textContent='Room disconnected';}; socket.onerror=()=>{roomStatus.textContent='Multiplayer server unavailable';}; }
+function createRoom(){const code=Math.random().toString(36).slice(2,8).toUpperCase(); roomCodeInput.value=code; connectRoom(code);} function joinRoom(){const code=roomCodeInput.value.trim().toUpperCase(); if(code) connectRoom(code);} function inviteFriends(){const link=roomLink(activeRoom); if(navigator.share) navigator.share({title:'Join my Miner Dragon room',text:'Mine crystals with me in Pi Browser!',url:link}).catch(()=>{}); else navigator.clipboard?.writeText(link); roomStatus.textContent='Invite link ready';} async function copyInviteLink(){if(!activeRoom)return; await navigator.clipboard?.writeText(roomLink(activeRoom)); roomStatus.textContent='Invite link copied';}
+async function cancelRoom(){ if(!activeRoom || !playerId) return; if(!confirm('Cancel this room and refund 1 Test-Pi?')) return; cancelRoomBtn.disabled=true; roomStatus.textContent='Processing full refund…'; const response=await fetch('/api/rooms/cancel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({roomId:activeRoom,playerId,uid:piUid})}); const result=await response.json(); if(result.ok){ roomStatus.textContent = result.status === 'already-refunded' ? 'Room already refunded' : 'Room cancelled · 1 Test-Pi refunded'; inviteBtn.disabled=true; copyLinkBtn.disabled=true; if(socket) socket.close(); } else { roomStatus.textContent='Refund failed: '+result.error; cancelRoomBtn.disabled=false; } }
+createRoomBtn.addEventListener('click',createRoomPayment); cancelRoomBtn.addEventListener('click',cancelRoom); joinRoomBtn.addEventListener('click',joinRoom); inviteBtn.addEventListener('click',inviteFriends); copyLinkBtn.addEventListener('click',copyInviteLink); const initialRoom = new URLSearchParams(location.search).get('room'); if(initialRoom){roomCodeInput.value=initialRoom.toUpperCase(); roomStatus.textContent='Invite received · sign in with Pi to join';}
+
+const grid = document.getElementById('grid');
+const logText = document.getElementById('logText');
+const mineBtn = document.getElementById('mineBtn');
+const coinsEl = document.getElementById('coins');
+const blocksEl = document.getElementById('blocks');
+const energyEl = document.getElementById('energy');
+const levelEl = document.getElementById('level');
+const xpBar = document.getElementById('xpBar');
+let coins = 1284, blocks = 24, energy = 85, level = 3, xp = 65;
+let tiles = ['🪨','🪨','💎','🪨','🪨','🪨','🟦','🪨','🪨','🪨','🪨','🪨','💎','🪨','🪨','🪨','🪨','🪨','🪨','🪨','🪨','🪨','🪨','🪨','🪨'];
+function renderGrid(){ grid.innerHTML=''; tiles.forEach((v,i)=>{ const d=document.createElement('div'); d.className='tile '+(v==='💎'?'crystal ':'')+(i%7===0?'dim':''); d.textContent=v; grid.appendChild(d); }); }
+function format(n){ return n.toLocaleString('en-US'); }
+function update(){ coinsEl.textContent=format(coins); blocksEl.textContent=blocks; energyEl.textContent=energy+' / 100'; levelEl.textContent=level; xpBar.style.width=xp+'%'; }
+function mine(){ if(energy<=0){ logText.textContent='Ember needs a rest. Come back when the energy meter refills.'; return; } mineBtn.disabled=true; energy=Math.max(0,energy-5); blocks++; xp+=7; if(xp>=100){ xp-=100; level++; logText.textContent='Level up! Ember roars as the cavern walls tremble.'; } else { const finds=['A blue crystal sparkles under the rubble.','You uncovered a pocket of glowing ore.','The pickaxe strikes something rare!','Dust clears to reveal a hidden crystal shard.']; logText.textContent=finds[Math.floor(Math.random()*finds.length)]; }
+ const value=Math.floor(Math.random()*48)+12; coins+=value; tiles[Math.floor(Math.random()*tiles.length)]='💎'; if(socket?.readyState===1) socket.send(JSON.stringify({type:'action',action:'mine',payload:{username:piUsername,value}})); renderGrid(); update(); setTimeout(()=>mineBtn.disabled=false,420); }
+mineBtn.addEventListener('click', mine); document.getElementById('soundBtn').addEventListener('click',e=>{ e.currentTarget.textContent=e.currentTarget.textContent==='⌁'?'🔇':'⌁'; }); renderGrid(); update();
+</script>
+</body>
+</html>
+
+
+
